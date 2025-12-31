@@ -43,6 +43,8 @@
 			<scope>test</scope>
 		</dependency>
 
+
+
 		<!-- Ensure TestRestTemplate is available (explicit) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

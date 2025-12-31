@@ -1,35 +1,71 @@
 package com.atiper.Assignment_github_repository_listing_api;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.tomakehurst.wiremock.WireMockServer;
+import org.junit.jupiter.api.*;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.web.client.RestTemplate;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.DefaultResponseErrorHandler;
+import org.springframework.web.client.RestTemplate;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-public class RepositoryControllerIntegrationTest {
+class RepositoryControllerIntegrationTest {
 
     @LocalServerPort
     private int port;
 
+    private static WireMockServer wireMockServer;
+
+    @BeforeAll
+    static void startWireMock() {
+        wireMockServer = new WireMockServer(0); // random port
+        wireMockServer.start();
+        configureFor("localhost", wireMockServer.port());
+    }
+
+    @AfterAll
+    static void stopWireMock() {
+        wireMockServer.stop();
+    }
+
     @Test
-    public void testEndpointReturns404ForNonExistentUser() {
+    void shouldReturn404WhenGithubUserDoesNotExist() throws Exception {
+
+        // GIVEN: GitHub API returns 404
+        stubFor(get(urlEqualTo("/users/nonexistinguser"))
+                .willReturn(aResponse()
+                        .withStatus(404)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {
+                                  "message": "Not Found"
+                                }
+                                """)));
+
         RestTemplate restTemplate = new RestTemplate();
-        restTemplate.setErrorHandler(new org.springframework.web.client.DefaultResponseErrorHandler() {
+        restTemplate.setErrorHandler(new DefaultResponseErrorHandler() {
             @Override
-            public boolean hasError(org.springframework.http.client.ClientHttpResponse response) throws java.io.IOException {
-                return false; // treat all responses as non-errors so we can inspect status/body
+            public boolean hasError(org.springframework.http.client.ClientHttpResponse response) {
+                return false;
             }
         });
 
-        String url = "http://localhost:" + port + "/api/repositories/thisuserdoesnotexist123456789";
+        // WHEN
+        String url = "http://localhost:" + port + "/api/repositories/nonexistinguser";
         ResponseEntity<String> response = restTemplate.getForEntity(url, String.class);
 
+        // THEN
         assertThat(response.getStatusCode().value()).isEqualTo(404);
-        assertThat(response.getBody()).contains("404");
-        assertThat(response.getBody()).contains("GitHub user not found");
+
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode body = mapper.readTree(response.getBody());
+
+        assertThat(body.get("status").asInt()).isEqualTo(404);
+        assertThat(body.get("message").asText()).isEqualTo("GitHub user not found");
     }
 }
