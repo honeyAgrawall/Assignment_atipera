@@ -6,6 +6,7 @@ import com.github.tomakehurst.wiremock.WireMockServer;
 import org.junit.jupiter.api.*;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.DefaultResponseErrorHandler;
 import org.springframework.web.client.RestTemplate;
@@ -14,18 +15,20 @@ import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@TestPropertySource(properties = "github.api.base-url=http://localhost:8089")
 class RepositoryControllerIntegrationTest {
 
     @LocalServerPort
     private int port;
 
     private static WireMockServer wireMockServer;
+    private static final int WIREMOCK_PORT = 8089;
 
     @BeforeAll
     static void startWireMock() {
-        wireMockServer = new WireMockServer(0); // random port
+        wireMockServer = new WireMockServer(WIREMOCK_PORT);
         wireMockServer.start();
-        configureFor("localhost", wireMockServer.port());
+        configureFor("localhost", WIREMOCK_PORT);
     }
 
     @AfterAll

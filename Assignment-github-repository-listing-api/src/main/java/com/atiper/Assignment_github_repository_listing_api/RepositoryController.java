@@ -21,11 +21,11 @@ public class RepositoryController {
             // If user exists but has no non-fork repos, return empty array
             return ResponseEntity.ok(repos);
 
-        } catch (Exception e) {
+        } catch (UserNotFoundException e) {
             // Handle GitHub user not found (404)
             ErrorResponse error = new ErrorResponse(
                     404,
-                    "GitHub user not found: " + username
+                    "GitHub user not found"
             );
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
         }
